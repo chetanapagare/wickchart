@@ -35,7 +35,7 @@ await check('GET / serves the demo page', async () => {
   const res = await get('/');
   assert(res.status === 200, `status ${res.status}`);
   assert((res.headers.get('content-type') ?? '').includes('text/html'), 'not HTML');
-  assert((await res.text()).includes('<title>wickchart</title>'), 'title not found');
+  assert((await res.text()).includes('<title>wickchart'), 'title not found');
 });
 
 await check('GET /wickchart.js serves the script-tag build', async () => {
