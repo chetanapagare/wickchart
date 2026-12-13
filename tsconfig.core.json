@@ -1,0 +1,10 @@
+{
+  // The portable core must compile with no DOM and no Node typings at all.
+  // If core/ touches window, document, setTimeout, process, ... this check fails.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/core"]
+}

@@ -1,0 +1,25 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.key
+twelvedata_api*
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

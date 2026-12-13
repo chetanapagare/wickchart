@@ -1,0 +1,46 @@
+[
+  {
+    "recvMs": 1797152859323,
+    "msg": {
+      "event": "subscribe-status",
+      "status": "ok",
+      "success": [
+        {
+          "symbol": "BTC/USD",
+          "exchange": "Binance",
+          "type": "DIGITAL_CURRENCY"
+        },
+        {
+          "symbol": "ETH/USD",
+          "exchange": "Binance",
+          "type": "DIGITAL_CURRENCY"
+        },
+        {
+          "symbol": "EUR/USD",
+          "exchange": "PHYSICAL CURRENCY",
+          "type": "PHYSICAL_CURRENCY"
+        },
+        {
+          "symbol": "AAPL",
+          "exchange": "NASDAQ",
+          "type": "COMMON_STOCK"
+        }
+      ],
+      "fails": null
+    }
+  },
+  {
+    "recvMs": 1797152869331,
+    "msg": {
+      "event": "heartbeat",
+      "status": "ok"
+    }
+  },
+  {
+    "recvMs": 1797152879340,
+    "msg": {
+      "event": "heartbeat",
+      "status": "ok"
+    }
+  }
+]

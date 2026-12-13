@@ -1,0 +1,23 @@
+# Render Blueprint. Create the service with: Dashboard -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: wickchart
+    runtime: node
+    region: frankfurt
+    # Free instances spin down after about 15 minutes idle and take about a minute to wake up.
+    # Switch to `starter` before the live demo.
+    plan: free
+    # NODE_ENV=production would skip devDependencies (esbuild, typescript), so install them explicitly.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: TWELVE_DATA_API_KEY
+        sync: false # set it in the Render dashboard; never commit it

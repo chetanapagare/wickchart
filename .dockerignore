@@ -1,0 +1,17 @@
+# Keep secrets and dev-only files out of the image
+.env
+.env.*
+!.env.example
+*.key
+twelvedata_api*
+
+.git
+.gitignore
+node_modules
+coverage
+playwright-report
+test-results
+tests
+docs
+scripts
+*.log

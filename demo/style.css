@@ -1,0 +1,41 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0e1116;
+  color: #d7dde8;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+  padding: 2rem;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+#status {
+  margin: 0;
+  color: #8b95a7;
+}
+
+#status[data-state='ok'] {
+  color: #3fb68b;
+}
+
+#status[data-state='error'] {
+  color: #e5534b;
+}
