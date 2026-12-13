@@ -2,11 +2,14 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { ConfigError, loadConfig } from './config';
+import { loadProxySettings, resolveFeedMode } from './settings';
 
 async function main(): Promise<void> {
   let config;
+  let settings;
   try {
     config = loadConfig();
+    settings = loadProxySettings();
   } catch (err) {
     // Fail fast with a clear message. ConfigError never contains a value.
     console.error(err instanceof ConfigError ? err.message : 'Failed to load configuration');
@@ -15,7 +18,7 @@ async function main(): Promise<void> {
 
   // dist/server/index.js -> dist/demo
   const staticRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../demo');
-  const app = await buildApp(config, { staticRoot });
+  const app = await buildApp(config, { staticRoot, settings });
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
@@ -47,7 +50,13 @@ async function main(): Promise<void> {
 
   await app.listen({ port: config.PORT, host: config.HOST });
   app.log.info(
-    { port: config.PORT, node: process.version, apiKeyConfigured: config.TWELVE_DATA_API_KEY !== undefined },
+    {
+      port: config.PORT,
+      node: process.version,
+      apiKeyConfigured: config.TWELVE_DATA_API_KEY !== undefined,
+      feedMode: resolveFeedMode(settings, config.TWELVE_DATA_API_KEY),
+      chaos: settings.enableChaos,
+    },
     'wickchart server started',
   );
 }

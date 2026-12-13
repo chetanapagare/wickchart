@@ -1,17 +1,73 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>wickchart</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="wickchart: a from-scratch Canvas2D live market chart with a data-integrity layer." />
+    <title>wickchart · live market chart</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23131722%27/%3E%3Crect x=%2713%27 y=%278%27 width=%276%27 height=%2716%27 rx=%271%27 fill=%27%2326a69a%27/%3E%3Crect x=%2715.2%27 y=%274%27 width=%271.6%27 height=%2724%27 fill=%27%2326a69a%27/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main>
-      <h1>wickchart</h1>
-      <p id="status" role="status">Checking server…</p>
+    <header class="topbar">
+      <div class="brand" aria-label="wickchart"><span class="brand-mark" aria-hidden="true"></span>wickchart</div>
+      <label class="field">
+        <span class="sr-only">Symbol</span>
+        <select id="symbol" aria-label="Symbol"></select>
+      </label>
+      <div class="segmented" id="timeframes" role="group" aria-label="Timeframe"></div>
+      <span class="pill" id="connection" data-state="idle" role="status" aria-live="polite">Connecting…</span>
+      <span class="spacer"></span>
+      <div class="actions">
+        <button type="button" id="btn-legend" class="btn" aria-pressed="true" title="Show or hide the integrity legend">Integrity</button>
+        <button type="button" id="btn-chaos" class="btn" aria-pressed="false" aria-controls="chaos-panel" title="Inject duplicates, reordering, gaps and drops">Chaos</button>
+        <button type="button" id="btn-perf" class="btn" aria-pressed="false" aria-controls="perf-panel" title="Frame rate and latency (P)">Perf</button>
+        <label class="field">
+          <span class="sr-only">Time zone</span>
+          <select id="tz" aria-label="Time zone">
+            <option value="">Local time</option>
+            <option value="UTC">UTC</option>
+            <option value="Asia/Dubai">Dubai</option>
+            <option value="America/New_York">New York</option>
+          </select>
+        </label>
+        <button type="button" id="btn-theme" class="btn" aria-label="Switch theme">Theme</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div id="chart" class="chart"></div>
+
+      <div id="state" class="state" hidden>
+        <div class="state-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2 id="state-title"></h2>
+          <p id="state-text"></p>
+          <button type="button" id="state-action" class="btn primary" hidden></button>
+        </div>
+      </div>
+
+      <aside id="perf-panel" class="panel panel-perf" hidden aria-label="Performance">
+        <h3>Performance</h3>
+        <dl id="perf-list"></dl>
+      </aside>
+
+      <aside id="chaos-panel" class="panel panel-chaos" hidden aria-label="Fault injection">
+        <h3>Fault injection</h3>
+        <p class="hint">Break the feed on purpose and watch the chart cope. Nothing here touches the server.</p>
+        <div class="chaos-buttons" id="chaos-buttons"></div>
+        <dl id="chaos-list"></dl>
+      </aside>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     </main>
-    <script src="/wickchart.js"></script>
+
+    <footer class="footbar">
+      <span>Drag to pan · wheel or pinch to zoom · ← → + − Home End · double-click the price axis to reset</span>
+      <span id="source-note"></span>
+    </footer>
+
     <script src="/demo.js"></script>
   </body>
 </html>

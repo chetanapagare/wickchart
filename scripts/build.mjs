@@ -16,7 +16,7 @@ await Promise.all([
   // Library, ES module build.
   build({ ...browser, entryPoints: ['src/index.ts'], outfile: 'dist/demo/wickchart.esm.js', format: 'esm' }),
   // Demo page script.
-  build({ ...browser, entryPoints: ['demo/main.ts'], outfile: 'dist/demo/demo.js', format: 'iife' }),
+  build({ ...browser, entryPoints: ['demo/main.ts'], outfile: 'dist/demo/demo.js', format: 'iife', minify: true }),
   // Server: dependencies stay external and come from node_modules.
   build({ ...common, platform: 'node', target: 'node22', entryPoints: ['server/index.ts'], outfile: 'dist/server/index.js', format: 'esm', packages: 'external' }),
 ]);
