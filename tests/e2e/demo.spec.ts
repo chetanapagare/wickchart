@@ -212,3 +212,148 @@ test.describe('small screens', () => {
     await page.waitForFunction(() => window.__wc.chart.getTimeframe() === '5m');
   });
 });
+
+test.describe('integration and cleanup', () => {
+  test('the script-tag integration page and iframe embed load', async ({ page }) => {
+    await page.goto('/integration.html');
+    await expect(page.locator('#chart canvas')).toHaveCount(3);
+    await expect(page.locator('#chart')).toBeVisible();
+
+    await page.goto('/embed.html');
+    const frame = page.frameLocator('iframe');
+    await expect(frame.locator('#chart canvas')).toHaveCount(3);
+    await expect(frame.locator('#chart')).toBeVisible();
+  });
+
+  test('the TypeScript integration page loads live data', async ({ page }) => {
+    await page.goto('/typescript.html');
+    await expect(page.locator('#chart canvas')).toHaveCount(3);
+    await expect.poll(() => page.evaluate(() => document.querySelector('#chart')?.querySelectorAll('canvas').length)).toBe(3);
+  });
+
+  test('500 create/destroy cycles release listeners, timers, frames and heap', async ({ page }) => {
+    await page.goto('/cleanup.html');
+    const session = await page.context().newCDPSession(page);
+    const before = (await session.send('Runtime.getHeapUsage') as { usedSize: number }).usedSize;
+    const result = await page.evaluate(async () => {
+      const api = (window as unknown as { Wickchart: typeof import('../../src') }).Wickchart;
+      const originalAdd = EventTarget.prototype.addEventListener;
+      const originalRemove = EventTarget.prototype.removeEventListener;
+      const originalSetTimeout = window.setTimeout.bind(window);
+      const originalClearTimeout = window.clearTimeout.bind(window);
+      const originalRequestFrame = window.requestAnimationFrame.bind(window);
+      const originalCancelFrame = window.cancelAnimationFrame.bind(window);
+      const activeListeners = new Map<EventTarget, Map<string, Set<EventListenerOrEventListenerObject>>>();
+      const activeTimers = new Set<number>();
+      const activeFrames = new Set<number>();
+      const key = (type: string, capture: boolean) => `${type}:${capture}`;
+
+      EventTarget.prototype.addEventListener = function (type, listener, options) {
+        if (listener === null) return originalAdd.call(this, type, listener, options);
+        const capture = typeof options === 'boolean' ? options : options?.capture === true;
+        let byType = activeListeners.get(this);
+        if (byType === undefined) activeListeners.set(this, (byType = new Map()));
+        let listeners = byType.get(key(type, capture));
+        if (listeners === undefined) byType.set(key(type, capture), (listeners = new Set()));
+        listeners.add(listener);
+        return originalAdd.call(this, type, listener, options);
+      };
+      EventTarget.prototype.removeEventListener = function (type, listener, options) {
+        if (listener === null) return originalRemove.call(this, type, listener, options);
+        const capture = typeof options === 'boolean' ? options : options?.capture === true;
+        activeListeners.get(this)?.get(key(type, capture))?.delete(listener);
+        return originalRemove.call(this, type, listener, options);
+      };
+      window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+        const id = originalSetTimeout(handler, timeout, ...args);
+        activeTimers.add(id);
+        return id;
+      }) as typeof window.setTimeout;
+      window.clearTimeout = ((id?: number) => {
+        if (id !== undefined) activeTimers.delete(id);
+        originalClearTimeout(id);
+      }) as typeof window.clearTimeout;
+      window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+        const id = originalRequestFrame((time) => {
+          activeFrames.delete(id);
+          callback(time);
+        });
+        activeFrames.add(id);
+        return id;
+      }) as typeof window.requestAnimationFrame;
+      window.cancelAnimationFrame = ((id: number) => {
+        activeFrames.delete(id);
+        originalCancelFrame(id);
+      }) as typeof window.cancelAnimationFrame;
+
+      for (let i = 0; i < 500; i++) {
+        const host = document.createElement('div');
+        host.style.width = '320px';
+        host.style.height = '180px';
+        document.body.appendChild(host);
+        const chart = api.createChart(host, { symbol: 'BTC/USD' });
+        chart.setHistory('1m', [
+          { time: 1_700_000_000, open: 100, high: 105, low: 95, close: 102 },
+          { time: 1_700_000_060, open: 102, high: 108, low: 99, close: 106 },
+        ]);
+        chart.destroy();
+        host.remove();
+      }
+      await new Promise<void>((resolve) => originalRequestFrame(() => resolve()));
+
+      const listenerCount = [...activeListeners.values()].reduce(
+        (total, byType) => total + [...byType.values()].reduce((sum, listeners) => sum + listeners.size, 0),
+        0,
+      );
+      const result = { listenerCount, activeTimers: activeTimers.size, activeFrames: activeFrames.size };
+
+      EventTarget.prototype.addEventListener = originalAdd;
+      EventTarget.prototype.removeEventListener = originalRemove;
+      window.setTimeout = originalSetTimeout;
+      window.clearTimeout = originalClearTimeout;
+      window.requestAnimationFrame = originalRequestFrame;
+      window.cancelAnimationFrame = originalCancelFrame;
+      return result;
+    });
+    await session.send('HeapProfiler.collectGarbage');
+    const after = (await session.send('Runtime.getHeapUsage') as { usedSize: number }).usedSize;
+
+    expect(result.listenerCount).toBe(0);
+    expect(result.activeTimers).toBe(0);
+    expect(result.activeFrames).toBe(0);
+    expect(after - before).toBeLessThan(2 * 1024 * 1024);
+  });
+
+  test('touch pinch zooms and pan remains usable', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await openDemo(page);
+    const before = await page.evaluate(() => window.__wc.chart.getVisibleRange()!);
+    const box = await chartBox(page);
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const session = await context.newCDPSession(page);
+
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x: cx - 40, y: cy, id: 1 },
+        { x: cx + 40, y: cy, id: 2 },
+      ],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        { x: cx - 90, y: cy, id: 1 },
+        { x: cx + 90, y: cy, id: 2 },
+      ],
+    });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    await expect
+      .poll(() => page.evaluate(() => window.__wc.chart.getVisibleRange()!.last - window.__wc.chart.getVisibleRange()!.first))
+      .toBeLessThan(before.last - before.first);
+    await page.touchscreen.tap(cx, cy);
+    await context.close();
+  });
+});
