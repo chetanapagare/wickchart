@@ -77,6 +77,7 @@ test.describe('the chart', () => {
   test('switching timeframe keeps the moment you were looking at', async ({ page }) => {
     await openDemo(page);
     await drag(page, 600);
+    await page.keyboard.press('Escape'); // hide the drag crosshair so this checks the fallback centre anchor
     const before = await page.evaluate(() => window.__wc.chart.getVisibleRange()!);
     const centre = (before.fromTime + before.toTime) / 2;
     await page.getByRole('button', { name: '15m', exact: true }).click();

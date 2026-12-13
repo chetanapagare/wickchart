@@ -493,6 +493,26 @@ describe('createChartCore: switching before the target is loaded', () => {
     expect(range.toTime).toBeGreaterThanOrEqual(moment);
   });
 
+  it('stops inertia on a timeframe switch so it cannot cancel the pending anchor', () => {
+    const { c } = setup();
+    c.setHistory('1m', bars('1m', 0, 600));
+    c.input({ type: 'pointerdown', id: 1, kind: 'mouse', x: 300, y: 100, t: 0, zone: 'plot', button: 0 });
+    c.input({ type: 'pointermove', id: 1, kind: 'mouse', x: 400, y: 100, t: 20, zone: 'plot' });
+    c.input({ type: 'pointermove', id: 1, kind: 'mouse', x: 500, y: 100, t: 40, zone: 'plot' });
+    c.input({ type: 'pointerup', id: 1, kind: 'mouse', x: 500, y: 100, t: 60, zone: 'plot' });
+    expect(c.animating).toBe(true);
+    const anchorX = c.getState().crosshair!.x;
+    const before = timeAtFloatIndex(c.getSeries(), ts.xToIndex(c.getState().time, anchorX));
+
+    c.setTimeframe('15m');
+    expect(c.animating).toBe(false);
+    c.input({ type: 'tick', t: 500 });
+    c.setHistory('15m', bars('15m', 0, 100));
+
+    const after = timeAtFloatIndex(c.getSeries(), ts.xToIndex(c.getState().time, anchorX));
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(900);
+  });
+
   it('applies carried anchor immediately when jumping from an unloaded timeframe to a cached one', () => {
     const { c } = setup();
     c.setHistory('5m', bars('5m', 0, 300));

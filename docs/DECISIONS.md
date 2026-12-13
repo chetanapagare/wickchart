@@ -84,7 +84,7 @@ One entry per decision: what we chose, what we rejected, and why. IDs match the 
 
 ## D18. Switch anchor survives unloaded intermediate timeframes (M3, refines L4-2)
 - **Chose:** when switching to a timeframe whose history is not loaded yet, `ChartCore` captures the `SwitchAnchor` (`captureSwitch`) into `pendingSwitch` and applies it once on the first `setHistory` for the active timeframe (`applySwitch`). If the user switches again before history arrives (leaving an empty intermediate series), the existing `pendingSwitch` anchor is carried over to the new target (and applied immediately if that target is already cached). Any non-crosshair view gesture, `setSymbol`, or `destroy()` drops `pendingSwitch`.
-- **Why:** without deferred anchoring, switching to an uncached timeframe jumped to the newest bars on load, and switching quickly across two unloaded timeframes lost the original anchor.
+- **Why:** without deferred anchoring, switching to an uncached timeframe jumped to the newest bars on load, and switching quickly across two unloaded timeframes lost the original anchor. A timeframe switch also resets the gesture machine, so residual pan inertia cannot move the view and discard that pending anchor while history loads.
 - **Trade-off:** relies on an explicit one-shot `pendingSwitch` field inside `ChartCore`; small and easy to port to Flutter.
 
 ## What didn't work

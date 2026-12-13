@@ -259,6 +259,7 @@ export class ChartCore {
       return;
     }
     if (timeframe === this.timeframe) return;
+    this.machine.reset();
     const from = this.current();
     const to = this.storeFor(timeframe);
     const anchor = chart.captureSwitch(this.state, from) ?? this.pendingSwitch?.anchor ?? null;
