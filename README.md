@@ -6,6 +6,11 @@ A lean, framework-agnostic charting library built from scratch (Canvas2D and str
 
 The chart handles live history, duplicate and out-of-order ticks, reconnect/resync, missing intervals, pan/zoom/pinch, keyboard input, and time-anchored timeframe switching. Its two original features are an integrity layer for gaps/reconnects/repairs and focus-anchored timeframe changes.
 
+## Review materials
+
+- [Locked build prompt](docs/spec/build_prompt_locked.md) — the authoritative requirements and judging criteria.
+- [Demo architecture slide](docs/demo-slides.html) — local, non-deployed cheat sheet for the final demo.
+
 ## Quick start
 
 ```bash
